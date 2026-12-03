@@ -1,26 +1,44 @@
 # Régularité du RER A et E
 
-> Projet en cours.
+> Projet en cours : seule la structure du dépôt est en place pour l'instant.
 
 ## Question de départ
 
-Quelles branches du RER A et E décrochent, à quels créneaux horaires, et la situation se dégrade-t-elle dans le temps ?
+La régularité des RER A et E se dégrade-t-elle, et qu'est-ce qui l'explique ?
+
+Sous-questions :
+
+1. Comment évolue la régularité de chaque ligne dans le temps (tendance, saisonnalité, ruptures) ?
+2. Quels jours et quelles périodes sont critiques (jour de la semaine, vacances scolaires, météo) ?
+3. La fréquentation (validations) est-elle liée à la régularité ?
+4. Peut-on prévoir la régularité du mois ou du jour suivant mieux qu'une règle naïve ?
 
 ## Données
 
-Données ouvertes d'Île-de-France Mobilités : [source exacte à compléter après le choix du jeu de données].
+Les sources envisagées (régularité SNCF / Transilien, validations Île-de-France Mobilités,
+météo Météo-France, calendrier scolaire) restent à vérifier : couverture réelle des lignes A et E,
+période, granularité, licence. Le résultat de cette vérification sera consigné dans
+`docs/sources.md`, et le périmètre ajusté si une source ne couvre pas ce qui était prévu.
 
-Les données brutes ne sont pas versionnées. Le script de récupération les télécharge dans `data/`.
+Les données brutes ne sont jamais versionnées : elles sont téléchargées dans `data/`.
 
 ## Stack
 
-Python, pandas, matplotlib, Jupyter.
+Python, pandas, DuckDB, statsmodels, scikit-learn, matplotlib, Streamlit, pytest, ruff.
 
 ## Structure du projet
 
 ```
-data/         données brutes (ignorées par Git)
-notebooks/    exploration et analyse
+src/
+  collecte/    un script idempotent par source
+  nettoyage/   fonctions de nettoyage testées
+  analyse/     fonctions d'analyse réutilisables
+sql/           schéma de la base et requêtes d'agrégation
+tests/         tests pytest
+notebooks/     exploration (appellent src/, ne contiennent pas de logique)
+figures/       figures exportées
+docs/          sources, nettoyage, dictionnaire des données, rapport
+data/          données brutes et base locale (ignorées par Git)
 ```
 
 ## Lancer le projet
@@ -28,7 +46,8 @@ notebooks/    exploration et analyse
 ```bash
 python -m venv .venv
 source .venv/bin/activate   # Windows : .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -e ".[dev]"
+pytest
 ```
 
 ## Résultats
