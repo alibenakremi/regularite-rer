@@ -15,10 +15,15 @@ Sous-questions :
 
 ## Données
 
-Les sources envisagées (régularité SNCF / Transilien, validations Île-de-France Mobilités,
-météo Météo-France, calendrier scolaire) restent à vérifier : couverture réelle des lignes A et E,
-période, granularité, licence. Le résultat de cette vérification sera consigné dans
-`docs/sources.md`, et le périmètre ajusté si une source ne couvre pas ce qui était prévu.
+Sources vérifiées le 2026-12-07, détail dans [`docs/sources.md`](docs/sources.md) :
+
+- **Ponctualité mensuelle Transilien** (SNCF Voyageurs, ODbL) : RER A et E, mois par mois de 2013-01 à 2026-11. C'est la source principale. Pour le RER A, seule la partie exploitée par la SNCF est comptée.
+- **Régularité quotidienne SNCF** : archive de 85 jours (2019-2020), trop lacunaire pour une série.
+- **Validations IDFM** : par arrêt, sans colonne « ligne », seulement quatre trimestres trouvés (2025-T3 à 2026-T2).
+- **Météo-France** quotidienne : station Paris-Montsouris disponible.
+- **Calendrier** (vacances, fériés) : pas encore vérifié.
+
+La régularité n'existant qu'au mois, le périmètre est réduit : pas d'analyse par jour de la semaine, et le lien avec la fréquentation reste incertain.
 
 Les données brutes ne sont jamais versionnées : elles sont téléchargées dans `data/`.
 
