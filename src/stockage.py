@@ -10,6 +10,7 @@ import duckdb
 from src import config
 from src.collecte.regularite_mensuelle import FICHIER as CSV_MENSUEL
 from src.nettoyage.regularite import nettoyer
+from src.nettoyage.validation import valider
 
 journal = logging.getLogger(__name__)
 
@@ -51,6 +52,7 @@ def construire_regularite_propre(con: duckdb.DuckDBPyConnection) -> list:
     """Nettoie la table brute et recharge regularite_mensuelle. Retourne le rapport par étape."""
     brut = con.execute("SELECT * FROM regularite_mensuelle_brut").df()
     propre, etapes = nettoyer(brut)
+    valider(propre)  # échoue avant d'écrire quoi que ce soit
     con.execute("DELETE FROM regularite_mensuelle")
     con.register("propre_df", propre)
     con.execute("INSERT INTO regularite_mensuelle SELECT * FROM propre_df")

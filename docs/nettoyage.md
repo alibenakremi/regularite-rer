@@ -26,3 +26,14 @@ Résultat : table `regularite_mensuelle`, 326 lignes (163 mois × 2 lignes).
   le RER A en 2015-10 ou le RER E en 2018-02) sont des observations réelles, à étudier comme
   jours ou mois critiques plus tard.
 - **RER A** : seule la partie exploitée par la SNCF est mesurée (voir `docs/sources.md`).
+
+## Validation automatique
+
+Après le nettoyage, [src/nettoyage/validation.py](../src/nettoyage/validation.py) contrôle la
+table avant de l'écrire dans la base. Le programme s'arrête avec la liste des anomalies si :
+
+- une colonne manque, la table est vide ou un type est incorrect ;
+- une valeur est manquante ou un taux sort de [0, 100] % ;
+- un couple (mois, ligne) apparaît deux fois ;
+- le RER A ou le RER E est absent, ou les deux ne s'arrêtent pas au même mois ;
+- un mois manque **en dehors** des quatre trous connus (2019-12, 2020-01, 2020-04, 2020-05).
