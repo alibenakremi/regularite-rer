@@ -1,6 +1,6 @@
 # Régularité du RER A et E
 
-> Projet en cours : seule la structure du dépôt est en place pour l'instant.
+> Projet en cours : la chaîne de données (collecte, base, nettoyage, validation) fonctionne ; les analyses arrivent.
 
 ## Question de départ
 
@@ -52,6 +52,7 @@ data/          données brutes et base locale (ignorées par Git)
 python -m venv .venv
 source .venv/bin/activate   # Windows : .venv\Scripts\activate
 pip install -e ".[dev]"
+python -m src.main          # télécharge, charge, nettoie, valide
 pytest
 ```
 
