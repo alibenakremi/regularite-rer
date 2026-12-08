@@ -1,6 +1,6 @@
 # Régularité du RER A et E
 
-> Projet en cours : la chaîne de données (collecte, base, nettoyage, validation) fonctionne ; les analyses arrivent.
+> Projet en cours : la chaîne de données fonctionne et les premières analyses sont faites.
 
 ## Question de départ
 
@@ -58,8 +58,34 @@ pytest
 
 ## Résultats
 
-À venir.
+Résultats intermédiaires, sur la ponctualité mensuelle de 2013-01 à 2026-11 (part des voyageurs
+arrivant avec moins de 5 minutes de retard). Pour le RER A, seule la partie SNCF est mesurée.
+
+| | RER A | RER E |
+|---|---|---|
+| Moyenne 2013-2026 | 82,9 % | 92,8 % |
+| Médiane | 85,7 % | 93,3 % |
+| Écart-type | 7,7 points | 2,5 points |
+| Niveau du dernier palier détecté | 87,7 % depuis 2018-08 | 90,0 % depuis 2024-12 |
+| Pire mois par rapport à sa période | 2023-11 (75,6 %) | 2018-02 (81,5 %) |
+
+- **Le RER A s'est redressé** : un creux à 71,6 % en moyenne de 2014-06 à 2017-07, puis une
+  remontée en deux temps.
+- **Le RER E s'est dégradé récemment** : environ 93 % pendant onze ans, 90 % depuis fin 2024.
+- **L'écart entre les deux lignes s'est presque refermé** : E devant A de 17 points en médiane
+  avant 2019, de 1 point depuis 2025 (différence non significative au seuil de 5 %, 23 mois).
+- **Saisonnalité** : le mois de l'année joue sur le RER A (p = 0,009), pas de façon établie sur
+  le RER E (p = 0,095).
+
+Ces analyses décrivent **quand** la ponctualité change, pas **pourquoi** : aucune variable
+explicative (météo, travaux, fréquentation) n'est encore croisée avec les données.
 
 ## Limites et pistes d'amélioration
 
-À venir.
+- Données mensuelles et à l'échelle de la ligne : rien sur les jours, les heures ou les branches.
+- RER A : partie exploitée par la SNCF uniquement.
+- Quatre mois absents de la source (2019-12, 2020-01, 2020-04, 2020-05), non imputés.
+- Les tests statistiques supposent des mois indépendants, ce qui n'est pas le cas : les p-values
+  sont des ordres de grandeur.
+- À venir : tendance avec intervalle de confiance, décomposition saisonnière, météo, calendrier,
+  modèle explicatif, prévision, figures et tableau de bord.
