@@ -1,6 +1,10 @@
 # Régularité du RER A et E
 
-> Projet en cours : la chaîne de données fonctionne et les premières analyses sont faites.
+[![CI](https://github.com/alibenakremi/regularite-rer/actions/workflows/ci.yml/badge.svg)](https://github.com/alibenakremi/regularite-rer/actions/workflows/ci.yml)
+[![Reproductibilité](https://github.com/alibenakremi/regularite-rer/actions/workflows/reproductibilite.yml/badge.svg)](https://github.com/alibenakremi/regularite-rer/actions/workflows/reproductibilite.yml)
+
+> Projet en cours : tendance, ruptures, comparaison et prévision sont faites ; l'explication des
+> variations (météo, calendrier) reste à faire.
 
 ## Question de départ
 
@@ -52,32 +56,58 @@ data/          données brutes et base locale (ignorées par Git)
 python -m venv .venv
 source .venv/bin/activate   # Windows : .venv\Scripts\activate
 pip install -e ".[dev]"
-python -m src.main          # télécharge, charge, nettoie, valide
+python -m src.main          # télécharge, nettoie, valide, dessine les figures
+python -m src.resultats     # recalcule tous les chiffres
 pytest
 ```
 
 ## Résultats
 
-Résultats intermédiaires, sur la ponctualité mensuelle de 2013-01 à 2026-11 (part des voyageurs
-arrivant avec moins de 5 minutes de retard). Pour le RER A, seule la partie SNCF est mesurée.
+Ponctualité mensuelle de 2013-01 à 2026-11 : part des voyageurs arrivant avec moins de 5 minutes
+de retard. Pour le RER A, seule la partie exploitée par la SNCF est mesurée.
 
 | | RER A | RER E |
 |---|---|---|
 | Moyenne 2013-2026 | 82,9 % | 92,8 % |
-| Médiane | 85,7 % | 93,3 % |
-| Écart-type | 7,7 points | 2,5 points |
-| Niveau du dernier palier détecté | 87,7 % depuis 2018-08 | 90,0 % depuis 2024-12 |
-| Pire mois par rapport à sa période | 2023-11 (75,6 %) | 2018-02 (81,5 %) |
+| Tendance 2013-2026 (points/an, IC 95 %) | +1,16 [0,53 ; 1,78] | -0,22 [-0,34 ; -0,09] |
+| Tendance depuis 2022 | -0,05 [-0,58 ; 0,48] | -1,01 [-1,29 ; -0,74] |
+| Dernier palier détecté | 87,7 % depuis 2018-08 | 90,0 % depuis 2024-12 |
+| Pire mois pour sa période | 2023-11 (75,6 %) | 2018-02 (81,5 %) |
 
-- **Le RER A s'est redressé** : un creux à 71,6 % en moyenne de 2014-06 à 2017-07, puis une
-  remontée en deux temps.
-- **Le RER E s'est dégradé récemment** : environ 93 % pendant onze ans, 90 % depuis fin 2024.
-- **L'écart entre les deux lignes s'est presque refermé** : E devant A de 17 points en médiane
-  avant 2019, de 1 point depuis 2025 (différence non significative au seuil de 5 %, 23 mois).
-- **Saisonnalité** : le mois de l'année joue sur le RER A (p = 0,009), pas de façon établie sur
-  le RER E (p = 0,095).
+**La régularité se dégrade-t-elle ?** Pour le RER E, oui, récemment. Pour le RER A, non : après
+un creux entre 2014 et 2018, il s'est redressé puis stagne.
 
-Ces analyses décrivent **quand** la ponctualité change, pas **pourquoi** : aucune variable
+![Ponctualité mensuelle et moyenne sur 12 mois](figures/01_evolution.png)
+
+![Changements de niveau détectés](figures/02_paliers.png)
+
+- **L'écart entre les lignes s'est presque refermé** : E devant A de 17 points en médiane avant
+  2019, de 1 point depuis 2025 (différence non significative au seuil de 5 %, 23 mois).
+- **Saisonnalité** : le mois joue sur le RER A (p = 0,009), pas de façon établie sur le RER E
+  (p = 0,095).
+
+![Ponctualité médiane selon le mois](figures/04_saisonnalite.png)
+
+### Prévision à un mois
+
+Erreur absolue moyenne (points) sur les 48 derniers mois, en validation glissante :
+
+| Modèle | RER A | RER E |
+|---|---|---|
+| ETS | **2,52** | 1,55 |
+| SARIMA (0,1,1)(0,1,1)12 | 2,55 | **1,55** |
+| Ridge sur retards | 2,64 | 1,69 |
+| Référence : même mois l'an dernier | 3,02 | 2,04 |
+| Référence : dernier mois connu | 3,57 | 2,21 |
+
+Les modèles font mieux que les deux règles naïves (17 % d'erreur en moins que « même mois l'an
+dernier » pour A, 24 % pour E). Le gain reste modeste et la significativité des écarts n'a pas
+été testée.
+
+Autres figures : [dispersion annuelle](figures/03_distribution_annuelle.png),
+[écart E − A](figures/05_ecart_e_a.png), [mois critiques](figures/06_mois_critiques.png).
+
+Ces analyses disent **quand** la ponctualité change, pas **pourquoi** : aucune variable
 explicative (météo, travaux, fréquentation) n'est encore croisée avec les données.
 
 ## Limites et pistes d'amélioration
@@ -87,5 +117,5 @@ explicative (météo, travaux, fréquentation) n'est encore croisée avec les do
 - Quatre mois absents de la source (2019-12, 2020-01, 2020-04, 2020-05), non imputés.
 - Les tests statistiques supposent des mois indépendants, ce qui n'est pas le cas : les p-values
   sont des ordres de grandeur.
-- À venir : tendance avec intervalle de confiance, décomposition saisonnière, météo, calendrier,
-  modèle explicatif, prévision, figures et tableau de bord.
+- La tendance linéaire résume mal une série à paliers : à lire avec les ruptures.
+- À venir : météo, calendrier, modèle explicatif, tableau de bord et rapport.
