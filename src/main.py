@@ -1,4 +1,4 @@
-"""Régénère tout le projet : collecte, chargement, nettoyage et validation.
+"""Régénère tout le projet : collecte, base, nettoyage, validation et figures.
 
 Usage : python -m src.main [--force]
 """
@@ -8,7 +8,8 @@ from __future__ import annotations
 import argparse
 import logging
 
-from src import stockage
+from src import figures, stockage
+from src.analyse import descriptif
 from src.collecte import regularite_mensuelle
 from src.collecte.utils import configurer_journal
 
@@ -23,6 +24,7 @@ def executer(force: bool = False) -> None:
         stockage.creer_schema(con)
         stockage.charger_regularite_mensuelle(con)
         stockage.construire_regularite_propre(con)
+        figures.generer(descriptif.charger_mensuel(con))
     finally:
         con.close()
     journal.info("Terminé.")

@@ -9,12 +9,15 @@ def test_executer_enchaine_les_etapes(tmp_path, monkeypatch):
     monkeypatch.setattr(stockage, "connecter", lambda: _Connexion(appels))
     for nom in ("creer_schema", "charger_regularite_mensuelle", "construire_regularite_propre"):
         monkeypatch.setattr(stockage, nom, lambda con, n=nom: appels.append(n))
+    monkeypatch.setattr(main.descriptif, "charger_mensuel", lambda con: None)
+    monkeypatch.setattr(main.figures, "generer", lambda df: appels.append("figures"))
     main.executer(force=True)
     assert appels == [
         True,
         "creer_schema",
         "charger_regularite_mensuelle",
         "construire_regularite_propre",
+        "figures",
         "fermeture",
     ]
 
