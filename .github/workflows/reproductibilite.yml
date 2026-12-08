@@ -1,0 +1,26 @@
+name: Reproductibilité
+
+# Rejoue toute la chaîne sur une machine neuve : téléchargement, base, analyses.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "src/**"
+      - "sql/**"
+      - ".github/workflows/reproductibilite.yml"
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e .
+      - name: Données
+        run: python -m src.main
+      - name: Résultats
+        run: python -m src.resultats
