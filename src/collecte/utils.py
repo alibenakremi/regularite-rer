@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from pathlib import Path
 
 import requests
@@ -20,17 +21,23 @@ def configurer_journal(niveau: int = logging.INFO) -> None:
     )
 
 
-def telecharger(url: str, destination: Path, force: bool = False) -> Path:
+def telecharger(
+    url: str, destination: Path, force: bool = False, age_max_s: float | None = None
+) -> Path:
     """Télécharge `url` vers `destination`.
 
-    Idempotent : si le fichier existe déjà et que `force` est faux, rien n'est téléchargé.
+    Idempotent : si le fichier existe déjà et que `force` est faux, rien n'est téléchargé,
+    sauf si `age_max_s` est donné et que le fichier est plus ancien (source mise à jour).
     Le fichier est d'abord écrit en `.part` puis renommé, pour ne jamais laisser un
     fichier tronqué sous le nom final en cas d'échec.
     """
     journal = logging.getLogger(__name__)
     if destination.exists() and not force:
-        journal.info("Déjà présent, rien à faire : %s", destination)
-        return destination
+        perime = age_max_s is not None and time.time() - destination.stat().st_mtime > age_max_s
+        if not perime:
+            journal.info("Déjà présent, rien à faire : %s", destination)
+            return destination
+        journal.info("Fichier trop ancien, nouveau téléchargement : %s", destination)
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     partiel = destination.with_name(destination.name + ".part")

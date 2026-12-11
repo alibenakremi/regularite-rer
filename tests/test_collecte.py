@@ -63,3 +63,32 @@ def test_collecter_cible_data_raw(tmp_path, monkeypatch):
     sortie = regularite_mensuelle.collecter(destination=tmp_path / "m.csv")
     assert sortie.read_bytes() == b"ok"
     assert regularite_mensuelle.FICHIER.parent.name == "raw"
+
+
+def test_fichier_perime_est_retelecharge(tmp_path, monkeypatch):
+    import os
+    import time
+
+    appels = []
+
+    def faux_get(*args, **kwargs):
+        appels.append(1)
+        return FausseReponse(b"neuf")
+
+    monkeypatch.setattr(utils.requests, "get", faux_get)
+    cible = tmp_path / "f.csv"
+    cible.write_bytes(b"vieux")
+    utils.telecharger("http://exemple", cible, age_max_s=3600)
+    assert appels == [] and cible.read_bytes() == b"vieux"  # récent : conservé
+    os.utime(cible, (time.time() - 7200, time.time() - 7200))
+    utils.telecharger("http://exemple", cible, age_max_s=3600)
+    assert appels == [1] and cible.read_bytes() == b"neuf"  # périmé : remplacé
+
+
+def test_meteo_telecharge_les_deux_fichiers(tmp_path, monkeypatch):
+    from src.collecte import meteo
+
+    monkeypatch.setattr(utils.requests, "get", lambda *a, **k: FausseReponse(b"gz"))
+    chemins = meteo.collecter(dossier=tmp_path)
+    assert [c.name for c in chemins] == list(meteo.FICHIERS)
+    assert all(c.read_bytes() == b"gz" for c in chemins)
