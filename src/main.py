@@ -10,7 +10,7 @@ import logging
 
 from src import figures, stockage
 from src.analyse import descriptif
-from src.collecte import regularite_mensuelle
+from src.collecte import calendrier, meteo, regularite_mensuelle
 from src.collecte.utils import configurer_journal
 
 journal = logging.getLogger(__name__)
@@ -19,11 +19,15 @@ journal = logging.getLogger(__name__)
 def executer(force: bool = False) -> None:
     """Enchaîne les étapes du pipeline. `force` retélécharge les sources."""
     regularite_mensuelle.collecter(force=force)
+    meteo.collecter(force=force)
+    calendrier.collecter(force=force)
     con = stockage.connecter()
     try:
         stockage.creer_schema(con)
         stockage.charger_regularite_mensuelle(con)
         stockage.construire_regularite_propre(con)
+        stockage.charger_meteo(con)
+        stockage.charger_calendrier(con)
         figures.generer(descriptif.charger_mensuel(con))
     finally:
         con.close()

@@ -61,3 +61,39 @@ def valider(df: pd.DataFrame) -> None:
     erreurs = problemes(df)
     if erreurs:
         raise ErreurValidation("Validation échouée :\n- " + "\n- ".join(erreurs))
+
+
+def problemes_meteo(df: pd.DataFrame, part_vent_manquant_max: float = 0.02) -> list[str]:
+    """Anomalies de la météo quotidienne : doublons, jours manquants, incohérences, trous."""
+    colonnes = ("jour", "pluie_mm", "tmin", "tmax", "tmoy", "vent_moy_ms", "vent_max_ms")
+    absentes = [c for c in colonnes if c not in df.columns]
+    if absentes:
+        return [f"colonnes absentes : {absentes}"]
+    if df.empty:
+        return ["table vide"]
+    erreurs = []
+    doublons = int(df["jour"].duplicated().sum())
+    if doublons:
+        erreurs.append(f"{doublons} jours en double")
+    attendus = pd.date_range(df["jour"].min(), df["jour"].max(), freq="D")
+    manquants = attendus.difference(pd.DatetimeIndex(df["jour"]))
+    if len(manquants):
+        erreurs.append(f"{len(manquants)} jours absents, dont {manquants[0]:%Y-%m-%d}")
+    for colonne in ("pluie_mm", "tmin", "tmax"):
+        vides = int(df[colonne].isna().sum())
+        if vides:
+            erreurs.append(f"{vides} valeurs manquantes dans {colonne}")
+    incoherents = int((df["tmin"] > df["tmax"]).sum())
+    if incoherents:
+        erreurs.append(f"{incoherents} jours avec tmin > tmax")
+    part_vent = df["vent_max_ms"].isna().mean()
+    if part_vent > part_vent_manquant_max:
+        erreurs.append(f"vent maximal manquant sur {part_vent:.1%} des jours")
+    return erreurs
+
+
+def valider_meteo(df: pd.DataFrame) -> None:
+    """Lève ErreurValidation avec toutes les anomalies de la météo."""
+    erreurs = problemes_meteo(df)
+    if erreurs:
+        raise ErreurValidation("Validation de la météo échouée :\n- " + "\n- ".join(erreurs))
