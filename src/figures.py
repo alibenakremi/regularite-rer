@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from src import config, stockage  # noqa: E402
-from src.analyse import anomalies, descriptif, ruptures  # noqa: E402
+from src.analyse import anomalies, descriptif, prevision, ruptures  # noqa: E402
 from src.analyse.series import serie_reguliere  # noqa: E402
 
 journal = logging.getLogger(__name__)
@@ -128,6 +128,26 @@ def mois_critiques(df: pd.DataFrame):
     return figure
 
 
+def previsions(df: pd.DataFrame):
+    figure, axes = _deux_panneaux("Prévision à un mois, testée sur les 48 derniers mois")
+    modeles = {k: prevision.MODELES[k] for k in ("naif_saisonnier", "ets")}
+    for axe, ligne in zip(axes, config.LIGNES, strict=True):
+        serie = _serie(df, ligne)
+        axe.plot(_observee(serie).tail(72), color="0.6", linewidth=1, label="observé")
+        resultat = prevision.validation_glissante(serie, modeles)
+        mae = prevision.erreurs(resultat).set_index("modele")["mae"]
+        for nom, style, etiquette in (
+            ("naif_saisonnier", {"color": "0.35", "linestyle": "--"}, "même mois de l'an passé"),
+            ("ets", {"color": COULEURS[ligne]}, "lissage exponentiel (ETS)"),
+        ):
+            courbe = resultat[resultat["modele"] == nom].set_index("mois")["prevu"]
+            axe.plot(courbe, linewidth=1.8, label=f"{etiquette} : erreur moyenne {mae[nom]:.1f} pt",
+                     **style)  # fmt: skip
+        axe.set_title(f"RER {ligne}", loc="left")
+        axe.legend(loc="lower left", frameon=False, fontsize=9)
+    return figure
+
+
 FIGURES = {
     "01_evolution": evolution,
     "02_paliers": paliers,
@@ -135,6 +155,7 @@ FIGURES = {
     "04_saisonnalite": saison,
     "05_ecart_e_a": ecart_entre_lignes,
     "06_mois_critiques": mois_critiques,
+    "07_previsions": previsions,
 }
 
 

@@ -93,6 +93,8 @@ un creux entre 2014 et 2018, il s'est redressé puis stagne.
 
 ### Prévision à un mois
 
+![Prévisions à un mois](figures/07_previsions.png)
+
 Erreur absolue moyenne (points) sur les 48 derniers mois, en validation glissante :
 
 | Modèle | RER A | RER E |
