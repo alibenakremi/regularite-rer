@@ -15,6 +15,8 @@ from src.analyse import (
     anomalies,
     comparaison,
     descriptif,
+    explicatif,
+    meteo,
     prevision,
     ruptures,
     saisonnalite,
@@ -29,6 +31,7 @@ def calculer(df: pd.DataFrame) -> dict:
     resultats: dict = {
         "dernier_mois": df["mois"].max().strftime("%Y-%m"),
         "comparaison": comparaison.comparer(df),
+        "meteo_mois_critiques": meteo.critiques_et_extremes(df),
         "lignes": {},
     }
     for ligne in config.LIGNES:
@@ -44,6 +47,17 @@ def calculer(df: pd.DataFrame) -> dict:
             "paliers": ruptures.segments(serie).to_dict("records"),
             "mois_critiques": anomalies.mois_critiques(serie)["mois"].tolist(),
             "effet_du_mois": comparaison.effet_du_mois(serie),
+            "correlations_meteo": meteo.correlations(serie, meteo.METEO + meteo.CALENDRIER).to_dict(
+                "records"
+            ),
+            "modele": {
+                "tendance_mois_meteo": explicatif.ajuster(serie),
+                "effets_annee_mois_meteo": explicatif.ajuster(serie, effets_annee=True),
+                "depuis_2017_avec_calendrier": explicatif.ajuster(
+                    serie[serie["mois"] >= "2017-09-01"],
+                    explicatif.METEO_MODELE + explicatif.CALENDRIER_MODELE,
+                ),
+            },
             "prevision": prevision.erreurs(previsions).to_dict("records"),
         }
     return resultats
@@ -64,7 +78,7 @@ def _arrondir(valeur):
 def main() -> None:
     con = stockage.connecter()
     try:
-        df = descriptif.charger_mensuel(con)
+        df = meteo.charger_donnees(con)
     finally:
         con.close()
     texte = json.dumps(_arrondir(calculer(df)), ensure_ascii=False, separators=(",", ":"))
