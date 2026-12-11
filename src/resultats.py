@@ -16,6 +16,7 @@ from src.analyse import (
     comparaison,
     descriptif,
     explicatif,
+    frequentation,
     meteo,
     prevision,
     ruptures,
@@ -26,7 +27,7 @@ from src.analyse import (
 PERIODES_TENDANCE = ("2013-01-01", "2019-01-01", "2022-01-01")
 
 
-def calculer(df: pd.DataFrame) -> dict:
+def calculer(df: pd.DataFrame, validations: pd.DataFrame | None = None) -> dict:
     """Tous les résultats sous forme de dictionnaire sérialisable."""
     resultats: dict = {
         "dernier_mois": df["mois"].max().strftime("%Y-%m"),
@@ -60,6 +61,9 @@ def calculer(df: pd.DataFrame) -> dict:
             },
             "prevision": prevision.erreurs(previsions).to_dict("records"),
         }
+        if validations is not None:
+            lien = frequentation.tous_les_liens(validations[validations["ligne"] == ligne])
+            resultats["lignes"][ligne]["frequentation"] = lien.to_dict("records")
     return resultats
 
 
@@ -89,9 +93,12 @@ def main() -> None:
     con = stockage.connecter()
     try:
         df = meteo.charger_donnees(con)
+        validations = frequentation.charger_frequentation(con)
     finally:
         con.close()
-    texte = json.dumps(_arrondir(calculer(df)), ensure_ascii=False, separators=(",", ":"))
+    texte = json.dumps(
+        _arrondir(calculer(df, validations)), ensure_ascii=False, separators=(",", ":")
+    )
     print(texte)
     if os.environ.get("GITHUB_ACTIONS"):
         annoter(texte)

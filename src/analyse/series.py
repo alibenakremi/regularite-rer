@@ -13,3 +13,8 @@ def serie_reguliere(df: pd.DataFrame) -> pd.Series:
     """
     serie = df.set_index("mois")["taux_ponctualite"].sort_index()
     return serie.asfreq("MS").interpolate("linear")
+
+
+def sans_effet_du_mois(valeurs: pd.Series, mois: pd.Series) -> pd.Series:
+    """Retire la moyenne du mois de l'année : la saison ne crée pas de fausse corrélation."""
+    return valeurs - valeurs.groupby(mois).transform("mean")

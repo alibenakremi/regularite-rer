@@ -12,6 +12,7 @@ from src import config
 from src.collecte.regularite_mensuelle import FICHIER as CSV_MENSUEL
 from src.nettoyage import calendrier as nettoyage_calendrier
 from src.nettoyage import meteo as nettoyage_meteo
+from src.nettoyage import validations as nettoyage_validations
 from src.nettoyage.regularite import nettoyer
 from src.nettoyage.validation import valider, valider_meteo
 
@@ -101,6 +102,27 @@ def charger_calendrier(con: duckdb.DuckDBPyConnection, dossier: Path = config.RA
     return etapes
 
 
+def charger_frequentation(
+    con: duckdb.DuckDBPyConnection,
+    dossier: Path = config.RAW_DIR / "validations",
+    annees: range = range(2015, 2025),
+) -> list:
+    """Charge les validations quotidiennes par arrêt (2015-2024) et le référentiel des lignes."""
+    quotidien, etapes = nettoyage_validations.lire_archives(dossier, annees)
+    referentiel = nettoyage_validations.preparer_referentiel(
+        pd.read_csv(dossier / "arrets_lignes.csv", sep=";", dtype=str)
+    )
+    for table, df in (("validations_quotidiennes", quotidien), ("arrets_lignes", referentiel)):
+        con.execute(f"DELETE FROM {table}")
+        con.register("frequentation_df", df)
+        con.execute(f"INSERT INTO {table} SELECT * FROM frequentation_df")
+        con.unregister("frequentation_df")
+        journal.info("%s : %d lignes", table, len(df))
+    for etape in etapes:
+        journal.info("Validations : %s -> %d", etape.nom, etape.lignes_touchees)
+    return etapes
+
+
 def main() -> None:
     from src.collecte.utils import configurer_journal
 
@@ -111,6 +133,7 @@ def main() -> None:
     construire_regularite_propre(con)
     charger_meteo(con)
     charger_calendrier(con)
+    charger_frequentation(con)
     con.close()
 
 

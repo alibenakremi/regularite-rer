@@ -8,6 +8,7 @@ import pandas as pd
 from scipy import stats
 
 from src.analyse import anomalies
+from src.analyse.series import sans_effet_du_mois
 
 METEO = (
     "pluie_totale_mm",
@@ -48,11 +49,6 @@ def holm(p_values: list[float]) -> list[float]:
     return ajustees.tolist()
 
 
-def _sans_effet_du_mois(valeurs: pd.Series, mois: pd.Series) -> pd.Series:
-    """Retire la moyenne du mois de l'année : la saison ne crée pas de fausse corrélation."""
-    return valeurs - valeurs.groupby(mois).transform("mean")
-
-
 def correlations(serie: pd.DataFrame, variables: tuple[str, ...]) -> pd.DataFrame:
     """Corrélations de Spearman entre l'écart de ponctualité et chaque variable.
 
@@ -67,8 +63,8 @@ def correlations(serie: pd.DataFrame, variables: tuple[str, ...]) -> pd.DataFram
     lignes = []
     for variable in variables:
         garde = serie[variable].notna()
-        y = _sans_effet_du_mois(ecart[garde], mois_annee[garde])
-        x = _sans_effet_du_mois(serie.loc[garde, variable].astype(float), mois_annee[garde])
+        y = sans_effet_du_mois(ecart[garde], mois_annee[garde])
+        x = sans_effet_du_mois(serie.loc[garde, variable].astype(float), mois_annee[garde])
         rho, p = stats.spearmanr(x, y)
         lignes.append({"variable": variable, "nb_mois": int(garde.sum()), "rho": rho, "p": p})
     resultat = pd.DataFrame(lignes)

@@ -10,7 +10,7 @@ indiqué comme tel. Les données brutes ne sont pas versionnées (`data/` est ig
 |---|---|---|---|---|
 | Ponctualité mensuelle Transilien | Oui (RER A et RER E) | Mois × ligne | 2013-01 à 2026-11 | Oui, c'est le cœur |
 | Régularité quotidienne lignes SNCF | Oui (Transilien A et E) | Jour × ligne | 2019-01-23 à 2020-03-13, 85 jours seulement | Non pour une série, archive |
-| Validations réseau ferré (IDFM) | Pas de colonne « ligne » | Jour × arrêt × titre | Quatre trimestres trouvés : 2025-T3 à 2026-T2 | Partiel, voir limites |
+| Validations réseau ferré (IDFM) | Pas de colonne « ligne » ; rapprochement par nom d'arrêt | Jour × arrêt × titre | 2015 à 2025 ; utilisable 2015-01 à 2022-06 | Partiel, voir section 3 |
 | Météo-France quotidienne | Sans objet | Jour × station | Paris-Montsouris : 1950 à 2026-12-09, sans jour absent | Oui |
 | Vacances scolaires (Paris, zone C) | Sans objet | Période | À partir de l'année scolaire 2017-2018 | Oui, depuis 2017-09 seulement |
 | Jours fériés de métropole | Sans objet | Jour | 2013 à 2026 | Oui |
@@ -52,20 +52,32 @@ indiqué comme tel. Les données brutes ne sont pas versionnées (`data/` est ig
 
 ## 3. Validations sur le réseau ferré (Île-de-France Mobilités)
 
-- Pages : jeux « Validations sur le réseau ferré : nombre de validations par jour » (un par
-  trimestre) et « profils horaires par jour type » sur data.gouv.fr / data.iledefrance-mobilites.fr.
-- Licence : Licence Ouverte 2.0 pour certains trimestres, « non spécifiée » pour d'autres.
-  À clarifier avant de publier quoi que ce soit en dérivé.
-- Colonnes du fichier lu (2026-T2) : `JOUR, CODE_STIF_TRNS, CODE_STIF_RES, CODE_STIF_ARRET,
-  ID_ZDC, LIBELLE_ARRET, CATEGORIE_TITRE, NB_VALD`. 464 229 lignes pour 2026-04-01 à 2026-06-30.
-- Il n'y a pas de colonne « ligne » : la validation se rattache à un arrêt. Passer d'un arrêt
-  aux RER A et E demande un référentiel de correspondance arrêts / lignes (par exemple
-  « Arrêts et lignes associées » d'IDFM), non vérifié ici, et les gares de correspondance
-  (Châtelet, La Défense, ...) sont partagées entre plusieurs lignes.
-- Période : seuls quatre trimestres ont été trouvés (2025-T3 à 2026-T2). Des trimestres
-  plus anciens existent peut-être sur data.iledefrance-mobilites.fr, non vérifié.
-- Les profils horaires existent aussi (2025-T3 à 2026-T2 trouvés), ce qui seul donnerait une
-  dimension horaire, mais pas sur la régularité, qui reste mensuelle.
+- Jeu **« Historique des validations sur le réseau ferré »** (`histo-validations-reseau-ferre`,
+  data.iledefrance-mobilites.fr) : un zip par année, **2015 à 2025**. Un premier passage de
+  vérification n'avait trouvé que les quatre trimestres 2025-T3 à 2026-T2 : l'historique existe,
+  seule la recherche initiale l'avait manqué.
+- Contenu : validations par jour, par arrêt et par type de titre (`JOUR, LIBELLE_ARRET,
+  CATEGORIE_TITRE, NB_VALD`, plus des codes d'arrêt). **Pas de colonne « ligne ».**
+- Licence : non précisée sur data.gouv.fr pour ce jeu. Les données brutes ne sont pas
+  redistribuées par ce dépôt.
+- **Formats hétérogènes** selon les années : séparateur tabulation ou point-virgule, UTF-8 ou
+  UTF-16 (2023-S2), trois noms pour l'identifiant d'arrêt, trois formats de date, nombres précédés
+  d'espaces, valeurs non numériques (« Moins de 5 »), fichiers xlsx en 2025, zip 2020 contenant les
+  zips 2015-2019. Le chargement (`src/nettoyage/validations.py`) gère les fichiers texte 2015-2024.
+- **Rapprochement avec les lignes** : les identifiants d'arrêt des validations ne correspondent pas
+  à ceux du référentiel IDFM « Arrêts et lignes associées » (autre numérotation). Le rapprochement se
+  fait par **nom d'arrêt normalisé** (majuscules, sans accents ni ponctuation). 44 des 46 arrêts du
+  RER A (référentiel) et 21 des 26 du RER E sont retrouvés.
+- **Indicateur retenu** : validations des gares où la ligne est la seule ligne ferrée (RER, Transilien,
+  métro, tramway) : 27 gares pour le RER A, 10 pour le RER E. Ce n'est pas la fréquentation de la ligne
+  entière (les gares de correspondance, comme Auber ou La Défense, en sont exclues), et le RER A
+  n'est représenté que par ses gares exclusives.
+- **Limite de période** : à partir de 2023, les libellés d'arrêts changent et seules 12 des 27 gares du
+  RER A (3 des 10 du RER E) sont retrouvées par leur nom ; à partir de juillet 2022 (fichier 2022-S2),
+  le rapprochement se dégrade déjà. Les mois utilisables vont donc de **2015-01 à 2022-06**, 78 mois
+  pour le RER A et 86 pour le RER E (mois où toutes les gares sont retrouvées et où chaque jour est
+  observé). Un jour sans ligne pour une gare compte pour zéro validation (0,6 % des jours-gares du
+  RER A, 1,3 % du RER E).
 
 ## 4. Météo-France, données climatologiques de base quotidiennes
 
@@ -101,8 +113,6 @@ l'**échelle de la ligne**. En conséquence :
   prévision « du jour suivant ». Les vacances et la météo sont agrégées au mois
   (nombre de jours de pluie, de vacances, de jours fériés). Les vacances ne sont connues que
   depuis septembre 2017.
-- La sous-question 3 (fréquentation) est la plus fragile : la période des validations trouvées
-  (un an) donne au plus 12 mois, sans rattachement direct à une ligne. Elle ne pourra être
-  traitée que si des trimestres plus anciens sont trouvés, sinon elle sera abandonnée et le dire
-  dans les limites.
+- La sous-question 3 (fréquentation) est traitée sur 2015-01 à 2022-06, avec un indicateur partiel
+  (gares où la ligne est seule), donc avec une puissance statistique limitée.
 - Tout cela est à écrire dans le README (section Limites) quand les analyses seront faites.

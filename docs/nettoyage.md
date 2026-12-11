@@ -85,3 +85,26 @@ Résultat : 54 périodes de vacances de l'académie de Paris (zone C) et 154 jou
   de la source, ce qui est négligeable pour un total mensuel.
 - **Jours fériés** : seuls ceux qui tombent du lundi au vendredi sont comptés dans
   `jours_feries_semaine`.
+
+## Validations (fréquentation)
+
+Fonctions de [src/nettoyage/validations.py](../src/nettoyage/validations.py). Nombres mesurés sur
+les fichiers 2015 à 2024 téléchargés le 2026-12-11.
+
+| # | Décision | Pourquoi | Lignes touchées |
+|---|---|---|---|
+| 1 | Ne lire que les fichiers « nombre de validations » de l'année du zip (ni profils horaires, ni xlsx, ni zips imbriqués) | Le zip 2020 contient aussi les zips 2015-2019 ; les profils ne sont pas utilisés | 18 381 014 lignes lues |
+| 2 | Détecter par fichier l'encodage (UTF-8 ou UTF-16), le séparateur, le nom des colonnes et le format de date | Les années n'ont pas la même mise en forme | tous les fichiers |
+| 3 | Ignorer les valeurs non numériques (« Moins de 5 »...) | Seuil de confidentialité : l'effectif exact n'est pas publié | 389 601 (2,1 %) |
+| 4 | Additionner tous les titres de transport par jour et par arrêt, noms d'arrêts normalisés | Une seule série par arrêt | 2 613 664 lignes jour × arrêt |
+| 5 | Supprimer les jours d'arrêt en double entre fichiers qui se chevauchent | Éviter de compter deux fois | 0 |
+
+Choix et points d'attention :
+
+- **Les valeurs « Moins de 5 » sont ignorées, pas comptées zéro ni cinq** : l'erreur est au plus de
+  quatre validations par arrêt et par ligne de détail, négligeable devant des milliers par jour.
+- **Rapprochement par nom** : voir `docs/sources.md`. Un premier calcul sur tous les mois montrait
+  des validations divisées par deux entre 2019 et 2024 ; la cause était la perte de la moitié des
+  gares à cause des changements de libellés, pas une baisse réelle. D'où la règle d'exclusion de la
+  vue `frequentation_mensuelle` (toutes les gares présentes et tous les jours observés).
+- Période retenue pour l'analyse : 2015-01 à 2022-06.
