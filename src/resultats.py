@@ -75,6 +75,16 @@ def _arrondir(valeur):
     return valeur
 
 
+TAILLE_ANNOTATION = 3500  # GitHub tronque les annotations à environ 4 000 caractères
+
+
+def annoter(texte: str) -> None:
+    """Affiche les résultats sur la page de l'exécution GitHub, en morceaux numérotés."""
+    morceaux = [texte[i : i + TAILLE_ANNOTATION] for i in range(0, len(texte), TAILLE_ANNOTATION)]
+    for i, morceau in enumerate(morceaux, start=1):
+        print(f"::notice title=Résultats {i}/{len(morceaux)}::{morceau}")
+
+
 def main() -> None:
     con = stockage.connecter()
     try:
@@ -84,8 +94,7 @@ def main() -> None:
     texte = json.dumps(_arrondir(calculer(df)), ensure_ascii=False, separators=(",", ":"))
     print(texte)
     if os.environ.get("GITHUB_ACTIONS"):
-        # Affiche aussi les résultats sur la page de l'exécution GitHub.
-        print(f"::notice title=Résultats::{texte}")
+        annoter(texte)
 
 
 if __name__ == "__main__":
