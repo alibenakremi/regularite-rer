@@ -101,3 +101,28 @@ def test_calendrier_vacances_et_un_ferie_par_annee(tmp_path, monkeypatch):
     chemins = calendrier.collecter(dossier=tmp_path, derniere_annee=2015)
     assert chemins[0].name == "vacances_scolaires_paris.csv"
     assert [c.name for c in chemins[1:]] == ["2013.json", "2014.json", "2015.json"]
+
+
+def test_frequentation_un_zip_par_annee_et_le_referentiel(tmp_path, monkeypatch):
+    from src.collecte import frequentation
+
+    class Liste(FausseReponse):
+        def json(self):
+            return {
+                "results": [
+                    {"annee": "2016", "reseau_ferre": {"url": "http://x/2016"}},
+                    {"annee": "2015", "reseau_ferre": {"url": "http://x/2015"}},
+                    {"annee": "2014", "reseau_ferre": None},
+                ]
+            }
+
+    def faux_get(url, *args, **kwargs):
+        return Liste(b"") if "records" in url else FausseReponse(b"z")
+
+    monkeypatch.setattr(utils.requests, "get", faux_get)
+    chemins = frequentation.collecter(dossier=tmp_path)
+    assert [c.name for c in chemins] == [
+        "arrets_lignes.csv",
+        "data-rf-2015.zip",
+        "data-rf-2016.zip",
+    ]
