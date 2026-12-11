@@ -92,3 +92,12 @@ def test_meteo_telecharge_les_deux_fichiers(tmp_path, monkeypatch):
     chemins = meteo.collecter(dossier=tmp_path)
     assert [c.name for c in chemins] == list(meteo.FICHIERS)
     assert all(c.read_bytes() == b"gz" for c in chemins)
+
+
+def test_calendrier_vacances_et_un_ferie_par_annee(tmp_path, monkeypatch):
+    from src.collecte import calendrier
+
+    monkeypatch.setattr(utils.requests, "get", lambda *a, **k: FausseReponse(b"x"))
+    chemins = calendrier.collecter(dossier=tmp_path, derniere_annee=2015)
+    assert chemins[0].name == "vacances_scolaires_paris.csv"
+    assert [c.name for c in chemins[1:]] == ["2013.json", "2014.json", "2015.json"]
