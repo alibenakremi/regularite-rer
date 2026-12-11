@@ -1,0 +1,4 @@
+# Fins de ligne : le Makefile exige des LF (les tabulations de recette sont lues par make)
+Makefile text eol=lf
+*.sql text eol=lf
+*.py text eol=lf
