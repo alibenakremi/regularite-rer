@@ -3,8 +3,8 @@
 [![CI](https://github.com/alibenakremi/regularite-rer/actions/workflows/ci.yml/badge.svg)](https://github.com/alibenakremi/regularite-rer/actions/workflows/ci.yml)
 [![Reproductibilité](https://github.com/alibenakremi/regularite-rer/actions/workflows/reproductibilite.yml/badge.svg)](https://github.com/alibenakremi/regularite-rer/actions/workflows/reproductibilite.yml)
 
-> Projet en cours : tendance, ruptures, comparaison et prévision sont faites ; l'explication des
-> variations (météo, calendrier) reste à faire.
+> Synthèse de deux pages : [docs/rapport.md](docs/rapport.md). Sources : [docs/sources.md](docs/sources.md),
+> nettoyage : [docs/nettoyage.md](docs/nettoyage.md), tables : [docs/dictionnaire.md](docs/dictionnaire.md).
 
 ## Question de départ
 
@@ -59,7 +59,10 @@ pip install -e ".[dev]"
 python -m src.main          # télécharge, nettoie, valide, dessine les figures
 python -m src.resultats     # recalcule tous les chiffres
 pytest
+streamlit run src/dashboard.py   # tableau de bord interactif
 ```
+
+Avec `make` : `make install donnees resultats test lint dashboard`.
 
 ## Résultats
 
@@ -107,8 +110,18 @@ dernier » pour A, 24 % pour E). Le gain reste modeste et la significativité de
 Autres figures : [dispersion annuelle](figures/03_distribution_annuelle.png),
 [écart E − A](figures/05_ecart_e_a.png), [mois critiques](figures/06_mois_critiques.png).
 
-Ces analyses disent **quand** la ponctualité change, pas **pourquoi** : aucune variable
-explicative (météo, travaux, fréquentation) n'est encore croisée avec les données.
+### Pourquoi les mois se dégradent-ils ?
+
+- **Météo** : aucune corrélation mensuelle simple ne survit à la correction de Holm
+  (|rho| ≤ 0,13). Mais 9 des 11 mois critiques (82 %) comptent un événement météo extrême,
+  contre 42 % des autres mois (Fisher, p = 0,010).
+- **Modèle explicatif** (OLS, erreurs HAC) : le gel pèse sur le RER A (-1,2 pt par écart-type,
+  p < 0,001) et la pluie sur le RER E (-0,4 pt, p < 0,001). Ces effets restent fragiles (24
+  coefficients testés, colinéarité, autocorrélation résiduelle).
+- **Fréquentation** (2015 à 2022-06) : aucun lien détectable (|rho| ≤ 0,18), avec une faible
+  puissance statistique.
+
+Ce sont des associations, pas des causes.
 
 ## Limites et pistes d'amélioration
 
@@ -118,4 +131,7 @@ explicative (météo, travaux, fréquentation) n'est encore croisée avec les do
 - Les tests statistiques supposent des mois indépendants, ce qui n'est pas le cas : les p-values
   sont des ordres de grandeur.
 - La tendance linéaire résume mal une série à paliers : à lire avec les ruptures.
-- À venir : météo, calendrier, modèle explicatif, tableau de bord et rapport.
+- Météo : une seule station (Paris-Montsouris) pour tout le réseau.
+- Vacances scolaires connues depuis 2017-09 seulement (absentes avant, pas égales à zéro).
+- Fréquentation : indicateur partiel (stations exclusives de la ligne), 2015 à 2022-06.
+- 24 coefficients sont testés dans les modèles explicatifs : les effets météo sont indicatifs.
